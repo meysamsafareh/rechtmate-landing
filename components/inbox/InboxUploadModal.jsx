@@ -200,7 +200,7 @@ export default function InboxUploadModal({ onClose, onCreated }) {
               <div className="flex items-center gap-2 px-3 py-2.5 bg-emerald-50 border border-emerald-200 rounded-lg">
                 <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span className="text-sm text-emerald-700 flex-1 truncate">{uploadedFile.name}</span>
-                <button onClick={() => { setUploadedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }}>
+                <button onClick={() => { setUploadedFile(null); setFileNotice(""); if (fileInputRef.current) fileInputRef.current.value = ""; }}>
                   <X className="w-4 h-4 text-emerald-500 hover:text-emerald-700" />
                 </button>
               </div>
