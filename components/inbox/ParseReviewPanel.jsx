@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import {
   CheckCircle2, XCircle, AlertTriangle, ChevronDown, ChevronUp,
   Calendar, Clock, MapPin, FileText, Brain, Loader2, Edit3, Check, X, Pencil, Trash2
@@ -137,7 +137,7 @@ export default function ParseReviewPanel({ parsedData, onApproved, onDismiss, no
 
   const handleApprove = async () => {
     setApplying(true);
-    await base44.functions.invoke("applyParsedCourtData", {
+    await supabaseApi.functions.invoke("applyParsedCourtData", {
       parsed_id: parsedData.id,
       approved_deadlines: selDeadlines.map(i => editedDeadlines[i]),
       approved_hearings:  selHearings.map(i  => editedHearings[i]),
@@ -148,12 +148,12 @@ export default function ParseReviewPanel({ parsedData, onApproved, onDismiss, no
   };
 
   const handleReject = async () => {
-    await base44.entities.ParsedCourtData.update(parsedData.id, { review_status: "rejected" });
+    await supabaseApi.entities.ParsedCourtData.update(parsedData.id, { review_status: "rejected" });
     if (onDismiss) onDismiss();
   };
 
   const handleDeleteParsed = async () => {
-    await base44.entities.ParsedCourtData.delete(parsedData.id);
+    await supabaseApi.entities.ParsedCourtData.delete(parsedData.id);
     if (onDismiss) onDismiss();
   };
 
