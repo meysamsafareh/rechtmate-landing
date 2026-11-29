@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
+import { getDocumentDownloadUrl } from "@/lib/uploadCaseDocument";
 import { format, parseISO } from "date-fns";
 import {
   Scale, FileText, MessageSquare, Clock, Home, Download,
@@ -42,7 +43,9 @@ export default function ClientPortal() {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const messagesEndRef = useRef(null);
-  const token = new URLSearchParams(window.location.search).get("token");
+  const hashToken = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token");
+  const queryToken = new URLSearchParams(window.location.search).get("token");
+  const token = hashToken || queryToken;
 
   useEffect(() => {
     if (!token) { setError("Invalid link — no access token found."); setLoading(false); return; }
@@ -58,9 +61,9 @@ export default function ClientPortal() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await base44.functions.invoke("getClientPortalData", { token });
+      const res = await supabaseApi.functions.invoke("getClientPortalData", { token });
       setPortalData(res.data);
-      base44.functions.invoke("logPortalActivity", { token, event_type: "login" }).catch(() => {});
+      supabaseApi.functions.invoke("logPortalActivity", { token, event_type: "login" }).catch(() => {});
     } catch (e) {
       setError(
         e?.response?.data?.error ||
@@ -74,7 +77,7 @@ export default function ClientPortal() {
     if (!message.trim() || sending) return;
     setSending(true);
     try {
-      await base44.functions.invoke("sendPortalMessage", { token, content: message });
+      await supabaseApi.functions.invoke("sendPortalMessage", { token, content: message });
       setMessage("");
       await loadData();
     } catch {}
@@ -82,7 +85,7 @@ export default function ClientPortal() {
   };
 
   const logActivity = (event_type, details) => {
-    base44.functions.invoke("logPortalActivity", { token, event_type, details }).catch(() => {});
+    supabaseApi.functions.invoke("logPortalActivity", { token, event_type, details }).catch(() => {});
   };
 
   if (loading) {
@@ -331,16 +334,22 @@ export default function ClientPortal() {
                         {doc.created_date && format(new Date(doc.created_date), "MMMM d, yyyy")}
                       </p>
                     </div>
-                    <a
-                      href={doc.file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => logActivity("document_downloaded", `Downloaded: ${doc.name}`)}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const url = await getDocumentDownloadUrl(doc.id, token);
+                          logActivity("document_downloaded", `Downloaded: ${doc.name}`);
+                          window.location.assign(url);
+                        } catch (downloadError) {
+                          setError(downloadError?.message || "The document could not be downloaded.");
+                        }
+                      }}
                       className="flex items-center gap-1.5 text-sm font-medium text-[#1B3A5C] hover:text-[#C8A96E] transition-colors whitespace-nowrap"
                     >
                       <Download className="w-4 h-4" />
                       <span className="hidden sm:inline">Download</span>
-                    </a>
+                    </button>
                   </div>
                 ))}
               </div>
