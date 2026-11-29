@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import { Building2, Calendar, User, Loader2, ExternalLink, Trash2, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export default function CourtNotificationCard({ notification: n, onUpdated }) {
   const handleProcess = async () => {
     setProcessing(true);
     try {
-      await base44.functions.invoke("processCourtNotification", { notification_id: n.id });
+      await supabaseApi.functions.invoke("processCourtNotification", { notification_id: n.id });
       await onUpdated();
     } catch {}
     setProcessing(false);
@@ -28,7 +28,7 @@ export default function CourtNotificationCard({ notification: n, onUpdated }) {
 
   const handleDelete = async () => {
     if (!confirm("Delete this court notification?")) return;
-    await base44.entities.CourtNotification.delete(n.id);
+    await supabaseApi.entities.CourtNotification.delete(n.id);
     onUpdated();
   };
 
