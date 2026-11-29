@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO, differenceInDays } from "date-fns";
 import {
   CheckCircle2, Circle, Clock, AlertTriangle, Edit2, Check, X,
@@ -28,7 +28,7 @@ export default function CaseProcedure({ caseId, caseType, caseTitle }) {
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.CaseProceduralTimeline.filter({ case_id: caseId }, "step_order", 50);
+    const data = await supabaseApi.entities.CaseProceduralTimeline.filter({ case_id: caseId }, "step_order", 50);
     setSteps(data);
     setLoading(false);
   };
@@ -37,14 +37,14 @@ export default function CaseProcedure({ caseId, caseType, caseTitle }) {
 
   const markComplete = async (step) => {
     const today = new Date().toISOString().split("T")[0];
-    await base44.entities.CaseProceduralTimeline.update(step.id, {
+    await supabaseApi.entities.CaseProceduralTimeline.update(step.id, {
       status: "completed",
       completed_date: today,
     });
     // Activate next step
     const next = steps.find(s => s.step_order === step.step_order + 1);
     if (next && next.status === "pending") {
-      await base44.entities.CaseProceduralTimeline.update(next.id, { status: "active" });
+      await supabaseApi.entities.CaseProceduralTimeline.update(next.id, { status: "active" });
     }
     load();
   };
@@ -53,13 +53,13 @@ export default function CaseProcedure({ caseId, caseType, caseTitle }) {
     const updates = { is_overridden: true };
     if (editDate) updates.expected_date = editDate;
     if (editNote.trim()) updates.lawyer_note = editNote;
-    await base44.entities.CaseProceduralTimeline.update(step.id, updates);
+    await supabaseApi.entities.CaseProceduralTimeline.update(step.id, updates);
     setEditingId(null);
     load();
   };
 
   const markDelayed = async (step) => {
-    await base44.entities.CaseProceduralTimeline.update(step.id, { status: "delayed" });
+    await supabaseApi.entities.CaseProceduralTimeline.update(step.id, { status: "delayed" });
     load();
   };
 
@@ -188,7 +188,7 @@ export default function CaseProcedure({ caseId, caseType, caseTitle }) {
                           )}
                           {step.status === "delayed" && (
                             <Button size="sm" variant="outline" className="text-xs h-7 gap-1 text-blue-600 border-blue-200 hover:bg-blue-50"
-                              onClick={() => base44.entities.CaseProceduralTimeline.update(step.id, { status: "active" }).then(load)}>
+                              onClick={() => supabaseApi.entities.CaseProceduralTimeline.update(step.id, { status: "active" }).then(load)}>
                               Reactivate
                             </Button>
                           )}
