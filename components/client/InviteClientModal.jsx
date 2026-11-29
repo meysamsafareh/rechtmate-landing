@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { X, CheckCircle2, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,41 +10,51 @@ export default function InviteClientModal({ caseId, caseTitle, onClose, onInvite
   const [loading, setLoading] = useState(false);
   const [portalUrl, setPortalUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
   const [form, setForm] = useState({ client_name: "", client_email: "", client_role: "" });
 
   const handleInvite = async () => {
-    if (!form.client_name || !form.client_email) return;
+    if (!form.client_name.trim() || !form.client_email.trim()) return;
     setLoading(true);
+    setError("");
 
-    const token = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-    const url = `${window.location.origin}/ClientPortal?token=${token}`;
+    try {
+      const token = crypto.randomUUID();
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      const tokenHash = Array.from(new Uint8Array(digest))
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("");
+      const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+      const url = `${window.location.origin}/ClientPortal#token=${encodeURIComponent(token)}`;
 
-    await base44.entities.ClientPortalAccess.create({
-      token,
-      case_id: caseId,
-      case_title: caseTitle,
-      client_name: form.client_name,
-      client_email: form.client_email,
-      client_role: form.client_role || "",
-      expires_at: expiresAt,
-      is_active: true,
-      perm_timeline: false,
-      perm_documents: false,
-      perm_deadlines: false,
-      perm_messaging: false,
-    });
+      const access = await supabaseApi.entities.ClientPortalAccess.create({
+        token_hash: tokenHash,
+        case_id: caseId,
+        case_title: caseTitle,
+        client_name: form.client_name.trim(),
+        client_email: form.client_email.trim(),
+        client_role: form.client_role.trim(),
+        expires_at: expiresAt,
+        is_active: true,
+        perm_timeline: false,
+        perm_documents: false,
+        perm_deadlines: false,
+        perm_messaging: false,
+      });
 
-    await base44.integrations.Core.SendEmail({
-      to: form.client_email,
-      subject: `You have been invited to your case portal — ${caseTitle}`,
-      body: `Dear ${form.client_name},\n\nYou have been invited to access your case portal on RechtMate.\n\nCase: ${caseTitle}\n\nClick the link below to access your case updates:\n\n${url}\n\n⚠️ This link expires in 48 hours.\n\nDo not share this link with others. If you have any questions, please contact your lawyer directly.\n\nRechtMate Client Portal`,
-    });
+      await supabaseApi.functions.invoke("sendClientInvitation", {
+        portal_access_id: access.id,
+        token,
+      });
 
-    setPortalUrl(url);
-    setStep("success");
-    setLoading(false);
-    if (onInvited) onInvited();
+      setPortalUrl(url);
+      setStep("success");
+      if (onInvited) onInvited();
+    } catch (inviteError) {
+      setError(inviteError?.message || "The invitation could not be sent.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const copyLink = () => {
@@ -91,6 +101,7 @@ export default function InviteClientModal({ caseId, caseTitle, onClose, onInvite
               <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-700">
                 After inviting, configure access permissions from the Client Access tab. All permissions default to OFF.
               </div>
+              {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             </div>
 
             <div className="p-6 border-t border-[#E8E4DC] flex justify-end gap-3">
