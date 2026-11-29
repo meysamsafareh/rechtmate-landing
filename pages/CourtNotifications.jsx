@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import { Plus, Inbox, AlertCircle, MailOpen, Wifi, WifiOff, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ export default function CourtNotifications() {
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.CourtNotification.list("-received_date", 100);
+    const data = await supabaseApi.entities.CourtNotification.list("-received_date", 100);
     setNotifications(data);
     setLoading(false);
   };
