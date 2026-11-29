@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import { Edit2, Check, X, Building, Users, Calendar, Tag, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export default function CaseOverview({ caseData, onCaseUpdated }) {
 
   const handleSave = async () => {
     setSaving(true);
-    const updated = await base44.entities.Case.update(caseData.id, form);
+    const updated = await supabaseApi.entities.Case.update(caseData.id, form);
     onCaseUpdated(updated);
     setEditing(false);
     setSaving(false);
