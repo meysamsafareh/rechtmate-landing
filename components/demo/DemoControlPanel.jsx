@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -33,12 +33,12 @@ export default function DemoControlPanel() {
   const [log, setLog] = useState([]);
 
   useEffect(() => {
-    base44.entities.Case.list().then(setCases);
+    supabaseApi.entities.Case.list().then(setCases);
     loadDemoCount();
   }, []);
 
   const loadDemoCount = async () => {
-    const notifs = await base44.entities.CourtNotification.list();
+    const notifs = await supabaseApi.entities.CourtNotification.list();
     setDemoCount(notifs.filter(n => n.subject?.startsWith('[DEMO]')).length);
   };
 
@@ -50,7 +50,7 @@ export default function DemoControlPanel() {
     setGenerating(true);
     setLastResult(null);
     try {
-      const res = await base44.functions.invoke('generateDemoMessage', {
+      const res = await supabaseApi.functions.invoke('generateDemoMessage', {
         message_type: selectedType,
         case_id: selectedCase || null,
       });
@@ -72,7 +72,7 @@ export default function DemoControlPanel() {
   const handleReset = async () => {
     setResetting(true);
     try {
-      const res = await base44.functions.invoke('resetDemoData', {});
+      const res = await supabaseApi.functions.invoke('resetDemoData', {});
       const data = res.data;
       addLog({ type: "reset", label: "Demo data cleared", detail: `${data.deleted?.notifications || 0} messages removed` });
       setDemoCount(0);
