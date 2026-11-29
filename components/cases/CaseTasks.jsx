@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO, differenceInDays } from "date-fns";
 import { Plus, Edit2, Trash2, Check, X, CheckSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ export default function CaseTasks({ caseId, caseTitle }) {
   const [form, setForm] = useState({ title: "", description: "", due_date: "" });
 
   const load = async () => {
-    const data = await base44.entities.Task.filter({ case_id: caseId }, "due_date", 100);
+    const data = await supabaseApi.entities.Task.filter({ case_id: caseId }, "due_date", 100);
     setTasks(data);
     setLoading(false);
   };
@@ -26,19 +26,19 @@ export default function CaseTasks({ caseId, caseTitle }) {
 
   const handleAdd = async () => {
     if (!form.title.trim()) return;
-    await base44.entities.Task.create({ ...form, case_id: caseId, case_title: caseTitle, status: "pending" });
+    await supabaseApi.entities.Task.create({ ...form, case_id: caseId, case_title: caseTitle, status: "pending" });
     setForm({ title: "", description: "", due_date: "" });
     setShowAdd(false);
     load();
   };
 
   const toggleStatus = async (task) => {
-    await base44.entities.Task.update(task.id, { status: task.status === "completed" ? "pending" : "completed" });
+    await supabaseApi.entities.Task.update(task.id, { status: task.status === "completed" ? "pending" : "completed" });
     load();
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Task.delete(id);
+    await supabaseApi.entities.Task.delete(id);
     load();
   };
 
@@ -46,7 +46,7 @@ export default function CaseTasks({ caseId, caseTitle }) {
 
   const handleUpdate = async (id) => {
     const t = tasks.find(x => x.id === id);
-    await base44.entities.Task.update(id, t);
+    await supabaseApi.entities.Task.update(id, t);
     setEditingId(null);
     load();
   };
