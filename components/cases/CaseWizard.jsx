@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format } from "date-fns";
 import { X, ChevronRight, ChevronLeft, Check, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,9 +45,9 @@ export default function CaseWizard({ onClose, onCreated }) {
 
   const handleCreate = async () => {
     setSaving(true);
-    const caseRecord = await base44.entities.Case.create(data);
+    const caseRecord = await supabaseApi.entities.Case.create(data);
     // Create initial timeline event
-    await base44.entities.TimelineEvent.create({
+    await supabaseApi.entities.TimelineEvent.create({
       title: "Case created",
       event_type: "case_creation",
       event_date: data.start_date || format(new Date(), "yyyy-MM-dd"),
