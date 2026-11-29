@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format } from "date-fns";
 import { Zap, ChevronDown, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ export default function InitializeProcedure({ caseId, caseType, onInitialized })
   const [showDropdown, setShowDropdown] = useState(false);
 
   useEffect(() => {
-    base44.entities.ProceduralTemplate.list().then(data => {
+    supabaseApi.entities.ProceduralTemplate.list().then(data => {
       setTemplates(data);
       // Auto-select matching type
       const match = data.find(t => t.case_type === caseType);
@@ -26,7 +26,7 @@ export default function InitializeProcedure({ caseId, caseType, onInitialized })
     if (!selectedTemplate || !startDate) return;
     setLoading(true);
     try {
-      await base44.functions.invoke("initializeCaseProcedure", {
+      await supabaseApi.functions.invoke("initializeCaseProcedure", {
         case_id: caseId,
         template_id: selectedTemplate.id,
         start_date: startDate,
