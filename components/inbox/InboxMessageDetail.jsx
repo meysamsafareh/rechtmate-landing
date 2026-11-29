@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import {
   Building2, Calendar, User, ExternalLink,
@@ -27,10 +27,10 @@ export default function InboxMessageDetail({ message, onUpdated, onClose, onDele
   const [showAssign, setShowAssign] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   useEffect(() => {
-    base44.entities.Case.list("-updated_date", 100).then(setCases);
+    supabaseApi.entities.Case.list("-updated_date", 100).then(setCases);
     // Mark as read
     if (!message.is_read) {
-      base44.entities.CourtNotification.update(message.id, { is_read: true }).then(onUpdated);
+      supabaseApi.entities.CourtNotification.update(message.id, { is_read: true }).then(onUpdated);
     }
   }, [message.id]);
 
@@ -43,13 +43,13 @@ export default function InboxMessageDetail({ message, onUpdated, onClose, onDele
 
   const assignToCase = async (c) => {
     setAssigning(true);
-    await base44.entities.CourtNotification.update(message.id, {
+    await supabaseApi.entities.CourtNotification.update(message.id, {
       case_id: c.id,
       case_title: c.title,
       status: "assigned",
     });
     // Create timeline event
-    await base44.entities.TimelineEvent.create({
+    await supabaseApi.entities.TimelineEvent.create({
       case_id: c.id,
       case_title: c.title,
       title: `Court communication: ${message.subject}`,
@@ -58,7 +58,7 @@ export default function InboxMessageDetail({ message, onUpdated, onClose, onDele
       description: `Source: ${message.source_system || message.source || "manual"}. Court: ${message.court_name || "—"}. ${message.raw_content ? message.raw_content.slice(0, 300) : ""}`,
     });
     // Create notification
-    await base44.entities.Notification.create({
+    await supabaseApi.entities.Notification.create({
       message: `New court message linked to case: ${c.title}`,
       case_id: c.id,
       case_title: c.title,
@@ -74,25 +74,25 @@ export default function InboxMessageDetail({ message, onUpdated, onClose, onDele
   const handleProcess = async () => {
     setProcessing(true);
     try {
-      await base44.functions.invoke("processCourtNotification", { notification_id: message.id });
+      await supabaseApi.functions.invoke("processCourtNotification", { notification_id: message.id });
     } catch {}
     setProcessing(false);
     onUpdated();
   };
 
   const markProcessed = async () => {
-    await base44.entities.CourtNotification.update(message.id, { status: "processed" });
+    await supabaseApi.entities.CourtNotification.update(message.id, { status: "processed" });
     onUpdated();
   };
 
   const handleDelete = async () => {
     // Delete related parsed data
-    const parsed = await base44.entities.ParsedCourtData.filter({ notification_id: message.id });
+    const parsed = await supabaseApi.entities.ParsedCourtData.filter({ notification_id: message.id });
     for (const p of parsed) {
-      await base44.entities.ParsedCourtData.delete(p.id);
+      await supabaseApi.entities.ParsedCourtData.delete(p.id);
     }
     // Delete the notification itself
-    await base44.entities.CourtNotification.delete(message.id);
+    await supabaseApi.entities.CourtNotification.delete(message.id);
     if (onDeleted) onDeleted();
     else onUpdated();
   };
