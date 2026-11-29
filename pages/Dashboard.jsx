@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, differenceInDays, parseISO, isAfter, isBefore, addDays } from "date-fns";
 import { Link } from "react-router-dom";
 import {
@@ -55,12 +55,12 @@ export default function Dashboard() {
 
   useEffect(() => {
     Promise.all([
-      base44.entities.Case.list("-updated_date", 50),
-      base44.entities.Deadline.list("-deadline_date", 100),
-      base44.entities.Task.filter({ status: "pending" }, "-due_date", 20),
-      base44.entities.Notification.filter({ is_read: false }, "-created_date", 10),
-      base44.entities.CourtNotification.list("-received_date", 5),
-      base44.entities.CaseProceduralTimeline.filter({ status: "active" }, "expected_date", 10),
+      supabaseApi.entities.Case.list("-updated_date", 50),
+      supabaseApi.entities.Deadline.list("-deadline_date", 100),
+      supabaseApi.entities.Task.filter({ status: "pending" }, "-due_date", 20),
+      supabaseApi.entities.Notification.filter({ is_read: false }, "-created_date", 10),
+      supabaseApi.entities.CourtNotification.list("-received_date", 5),
+      supabaseApi.entities.CaseProceduralTimeline.filter({ status: "active" }, "expected_date", 10),
     ]).then(([c, d, t, n, cn, pa]) => {
       setCases(c);
       setDeadlines(d.filter(d => d.status !== "completed"));
