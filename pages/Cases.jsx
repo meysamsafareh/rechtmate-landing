@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import { Plus, Briefcase, Search, Filter, ChevronRight, Calendar, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ export default function Cases() {
   const [showWizard, setShowWizard] = useState(false);
 
   const load = async () => {
-    const data = await base44.entities.Case.list("-updated_date", 100);
+    const data = await supabaseApi.entities.Case.list("-updated_date", 100);
     setCases(data);
     setLoading(false);
   };
