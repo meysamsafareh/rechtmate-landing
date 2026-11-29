@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { X, CheckCircle, Scale } from "lucide-react";
 
 const POSITIONS = ["Lawyer", "Partner", "Associate", "Other"];
@@ -29,7 +29,7 @@ export default function DemoRequestModal({ onClose }) {
     const e2 = validate();
     if (Object.keys(e2).length) { setErrors(e2); return; }
     setSubmitting(true);
-    await base44.entities.DemoRequest.create(form);
+    await supabaseApi.entities.DemoRequest.create(form);
     setSubmitted(true);
     setSubmitting(false);
   };
