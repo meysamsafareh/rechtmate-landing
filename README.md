@@ -8,6 +8,7 @@ RechtMate is a React and Vite legal case-management application.
 - Supabase Auth and Postgres
 - Supabase Edge Functions
 - Supabase private Storage bucket: `case-documents`
+- Local PDF and DOCX text extraction (scanned PDFs still require OCR or pasted text)
 - Tailwind CSS
 
 ## Local configuration
