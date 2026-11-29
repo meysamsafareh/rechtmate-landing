@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import {
   format, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
   addDays, addMonths, subMonths, addWeeks, subWeeks, addDays as addD, subDays,
@@ -30,8 +30,8 @@ export default function CalendarView() {
 
   useEffect(() => {
     Promise.all([
-      base44.entities.Deadline.list("-deadline_date", 300),
-      base44.entities.TimelineEvent.list("-event_date", 300),
+      supabaseApi.entities.Deadline.list("-deadline_date", 300),
+      supabaseApi.entities.TimelineEvent.list("-event_date", 300),
     ]).then(([deadlines, events]) => {
       const deadlineItems = deadlines
         .filter(d => d.status !== "completed")
