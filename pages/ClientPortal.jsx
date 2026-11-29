@@ -63,7 +63,7 @@ export default function ClientPortal() {
     try {
       const res = await supabaseApi.functions.invoke("getClientPortalData", { token });
       setPortalData(res.data);
-      supabaseApi.functions.invoke("logPortalActivity", { token, event_type: "login" }).catch(() => {});
+      supabaseApi.functions.invoke("logPortalActivity", { token, event_type: "login" }).catch((error) => console.warn("Client portal activity could not be logged.", error));
     } catch (e) {
       setError(
         e?.response?.data?.error ||
@@ -80,7 +80,9 @@ export default function ClientPortal() {
       await supabaseApi.functions.invoke("sendPortalMessage", { token, content: message });
       setMessage("");
       await loadData();
-    } catch {}
+    } catch (error) {
+      console.error("Client portal message could not be sent.", error);
+    }
     setSending(false);
   };
 
@@ -229,7 +231,7 @@ export default function ClientPortal() {
                   {caseData.client_status_note && (
                     <div className="mt-4 p-4 bg-[#F7F6F2] rounded-xl border-l-3 border-l-[#C8A96E]" style={{ borderLeftWidth: 3, borderLeftColor: "#C8A96E" }}>
                       <p className="text-xs font-semibold text-[#9CA3AF] uppercase tracking-wide mb-1">Message from your lawyer</p>
-                      <p className="text-sm text-[#1A1A2E] leading-relaxed">"{caseData.client_status_note}"</p>
+                      <p className="text-sm text-[#1A1A2E] leading-relaxed">&quot;{caseData.client_status_note}&quot;</p>
                     </div>
                   )}
 
@@ -262,7 +264,7 @@ export default function ClientPortal() {
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <p className="text-sm font-medium text-[#1A1A2E]">{u.client_status_label || STATUS_CONFIG[u.client_status]?.label}</p>
-                              {u.note && <p className="text-xs text-[#6B7280] mt-0.5 italic">"{u.note}"</p>}
+                              {u.note && <p className="text-xs text-[#6B7280] mt-0.5 italic">&quot;{u.note}&quot;</p>}
                             </div>
                             <span className="text-xs text-[#C8C4BE] shrink-0 whitespace-nowrap">
                               {u.created_date && format(new Date(u.created_date), "MMM d, yyyy")}
