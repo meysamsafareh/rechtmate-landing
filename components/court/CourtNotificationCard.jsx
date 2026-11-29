@@ -22,7 +22,9 @@ export default function CourtNotificationCard({ notification: n, onUpdated }) {
     try {
       await supabaseApi.functions.invoke("processCourtNotification", { notification_id: n.id });
       await onUpdated();
-    } catch {}
+    } catch (error) {
+      console.error("Court notification processing failed.", error);
+    }
     setProcessing(false);
   };
 
