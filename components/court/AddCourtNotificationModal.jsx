@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format } from "date-fns";
 import { X, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default function AddCourtNotificationModal({ onClose, onCreated, defaultC
   const [done, setDone] = useState(null);
 
   useEffect(() => {
-    base44.entities.Case.list("-updated_date", 100).then(setCases);
+    supabaseApi.entities.Case.list("-updated_date", 100).then(setCases);
   }, []);
 
   const filteredCases = caseSearch && !form.case_id
@@ -52,11 +52,11 @@ export default function AddCourtNotificationModal({ onClose, onCreated, defaultC
     if (!form.subject || !form.received_date) return;
     setProcessing(true);
 
-    const notif = await base44.entities.CourtNotification.create(form);
+    const notif = await supabaseApi.entities.CourtNotification.create(form);
 
     if (form.raw_content) {
       try {
-        const res = await base44.functions.invoke("processCourtNotification", { notification_id: notif.id });
+        const res = await supabaseApi.functions.invoke("processCourtNotification", { notification_id: notif.id });
         setDone(res.data);
       } catch {
         setDone({ deadlines_extracted: 0 });
