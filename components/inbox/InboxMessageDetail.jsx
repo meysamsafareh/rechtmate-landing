@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { supabaseApi } from "@/lib/supabaseApi";
+import { getDocumentDownloadUrl } from "@/lib/uploadCaseDocument";
 import { format, parseISO } from "date-fns";
 import {
   Building2, Calendar, User, ExternalLink,
@@ -221,13 +222,31 @@ export default function InboxMessageDetail({ message, onUpdated, onClose, onDele
             <p className="text-xs font-semibold text-[#6B7280] uppercase tracking-wide mb-3 flex items-center gap-1.5">
               <Paperclip className="w-3.5 h-3.5" /> Attachments
             </p>
-            {[...(message.attachment_links || "").split(","), ...(message.document_links || "").split(",")]
-              .map(s => s.trim()).filter(Boolean).map((link, i) => (
-                <a key={i} href={link} target="_blank" rel="noopener noreferrer"
-                  className="block text-sm text-[#1B3A5C] hover:underline truncate mb-1">
-                  {link}
-                </a>
-              ))}
+            {(message.document_links || "").split(",").map((value) => value.trim()).filter(Boolean).map((reference, i) => {
+              const names = (message.attachment_links || "").split(",").map((value) => value.trim()).filter(Boolean);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const url = /^[0-9a-f-]{36}$/i.test(reference)
+                        ? await getDocumentDownloadUrl(reference)
+                        : reference;
+                      window.location.assign(url);
+                    } catch (downloadError) {
+                      window.alert(downloadError?.message || "The attachment could not be downloaded.");
+                    }
+                  }}
+                  className="block max-w-full truncate text-left text-sm text-[#1B3A5C] hover:underline mb-1"
+                >
+                  {names[i] || `Attachment ${i + 1}`}
+                </button>
+              );
+            })}
+            {!(message.document_links || "").trim() && message.attachment_links && (
+              <p className="text-sm text-[#6B7280]">{message.attachment_links}</p>
+            )}
           </div>
         )}
 
