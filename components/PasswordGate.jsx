@@ -36,11 +36,9 @@ export default function PasswordGate({ children }) {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex items-center justify-center gap-3 mb-10">
-          <img
-            src="https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/69b07855b00f9aeb57127e88/8a1eb54cb_LogoNahieSite.png"
-            alt="RechtMate"
-            className="h-10 w-10 object-contain rounded-xl"
-          />
+          <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center">
+            <Scale className="h-6 w-6 text-white" />
+          </div>
           <span className="text-white font-semibold text-2xl tracking-tight">RechtMate</span>
         </div>
 
