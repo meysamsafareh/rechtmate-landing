@@ -72,35 +72,61 @@ export default function InboxUploadModal({ onClose, onCreated }) {
 
   const handleSubmit = async () => {
     if (!form.subject || !form.received_date) return;
+    if (uploadedFile && !form.case_id) {
+      setFileError("Select a case before attaching a file. Attachments are stored in the selected case's private document folder.");
+      return;
+    }
+
     setSaving(true);
+    setFileError("");
+    try {
+      let uploadedDocument = null;
+      if (uploadedFile?.file) {
+        uploadedDocument = await uploadCaseDocument({
+          file: uploadedFile.file,
+          caseId: form.case_id,
+          description: `Court communication attachment: ${form.subject}`,
+        });
+      }
 
-    // Build payload — attach file URL in document_links if uploaded
-    const payload = {
-      ...form,
-      ...(uploadedFile ? { document_links: uploadedFile.url, attachment_links: uploadedFile.name } : {}),
-    };
+      const payload = {
+        ...form,
+        ...(uploadedDocument
+          ? { document_links: uploadedDocument.id, attachment_links: uploadedDocument.name }
+          : {}),
+      };
+      const notif = await supabaseApi.entities.CourtNotification.create(payload);
 
-    const notif = await supabaseApi.entities.CourtNotification.create(payload);
+      if (form.case_id) {
+        await supabaseApi.entities.TimelineEvent.create({
+          case_id: form.case_id,
+          case_title: form.case_title,
+          title: `Court communication: ${form.subject}`,
+          event_type: "other",
+          event_date: form.received_date,
+          description: `Manually uploaded. Court: ${form.court_name || "—"}. ${uploadedDocument ? `File: ${uploadedDocument.name}.` : ""} ${form.raw_content?.slice(0, 200) || ""}`,
+          ...(uploadedDocument
+            ? { attached_file_url: uploadedDocument.id, attached_file_name: uploadedDocument.name }
+            : {}),
+        });
+      }
 
-    if (form.case_id) {
-      await supabaseApi.entities.TimelineEvent.create({
-        case_id: form.case_id,
-        case_title: form.case_title,
-        title: `Court communication: ${form.subject}`,
-        event_type: "other",
-        event_date: form.received_date,
-        description: `Manually uploaded. Court: ${form.court_name || "—"}. ${uploadedFile ? `File: ${uploadedFile.name}.` : ""} ${form.raw_content?.slice(0, 200) || ""}`,
-        ...(uploadedFile ? { attached_file_url: uploadedFile.url, attached_file_name: uploadedFile.name } : {}),
-      });
+      if (form.case_id && form.raw_content.trim()) {
+        try {
+          await supabaseApi.functions.invoke("processCourtNotification", {
+            notification_id: notif.id,
+          });
+        } catch (processingError) {
+          console.warn("The communication was saved, but deadline processing failed.", processingError);
+        }
+      }
+
+      setDone(true);
+    } catch (error) {
+      setFileError(error?.message || "The court communication could not be saved.");
+    } finally {
+      setSaving(false);
     }
-
-    // Trigger smart parsing if we have text content or a file URL
-    if (form.raw_content || uploadedFile) {
-      try { await supabaseApi.functions.invoke("processCourtNotification", { notification_id: notif.id }); } catch {}
-    }
-
-    setSaving(false);
-    setDone(true);
   };
 
   if (done) return (
