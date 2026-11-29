@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format } from "date-fns";
 import {
   CheckCircle2, ChevronDown, Loader2, Lightbulb, Send, History, Eye
@@ -74,19 +74,19 @@ export default function CaseStatusManager({ caseId, caseData, onStatusUpdated })
   }, [caseId]);
 
   const loadHistory = async () => {
-    const data = await base44.entities.CaseStatusUpdate.filter({ case_id: caseId }, "-created_date", 20);
+    const data = await supabaseApi.entities.CaseStatusUpdate.filter({ case_id: caseId }, "-created_date", 20);
     setHistory(data);
   };
 
   const loadSuggestions = async () => {
-    const events = await base44.entities.TimelineEvent.filter({ case_id: caseId }, "-event_date", 20);
+    const events = await supabaseApi.entities.TimelineEvent.filter({ case_id: caseId }, "-event_date", 20);
     setSuggestions(suggestStatusFromEvent(events));
   };
 
   const handleSave = async () => {
     if (!selectedStatus || saving) return;
     setSaving(true);
-    await base44.functions.invoke("updateClientStatus", { case_id: caseId, client_status: selectedStatus, note });
+    await supabaseApi.functions.invoke("updateClientStatus", { case_id: caseId, client_status: selectedStatus, note });
     setCurrentStatus(selectedStatus);
     setNote("");
     setSaved(true);
