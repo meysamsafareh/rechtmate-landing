@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { Brain, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ParseStatusPill } from "@/components/inbox/ParseReviewPanel";
@@ -16,7 +16,7 @@ export default function ParseDocumentButton({ notificationId, caseId, onApproved
 
   useEffect(() => {
     if (!notificationId) return;
-    base44.entities.ParsedCourtData.filter({ notification_id: notificationId }).then(res => {
+    supabaseApi.entities.ParsedCourtData.filter({ notification_id: notificationId }).then(res => {
       if (res.length) setParsedData(res[0]);
       setLoaded(true);
     });
@@ -26,15 +26,15 @@ export default function ParseDocumentButton({ notificationId, caseId, onApproved
     setParsing(true);
     // Delete existing parsed record first if re-parsing
     if (parsedData?.id) {
-      await base44.entities.ParsedCourtData.delete(parsedData.id);
+      await supabaseApi.entities.ParsedCourtData.delete(parsedData.id);
       setParsedData(null);
     }
-    const res = await base44.functions.invoke("parseCourtDocument", { notification_id: notificationId });
+    const res = await supabaseApi.functions.invoke("parseCourtDocument", { notification_id: notificationId });
     if (res.data?.data) {
       setParsedData({ ...res.data.data });
     } else {
       // Fallback: re-fetch from DB
-      const latest = await base44.entities.ParsedCourtData.filter({ notification_id: notificationId });
+      const latest = await supabaseApi.entities.ParsedCourtData.filter({ notification_id: notificationId });
       if (latest.length) setParsedData({ ...latest[0] });
     }
     setParsing(false);
@@ -42,14 +42,14 @@ export default function ParseDocumentButton({ notificationId, caseId, onApproved
 
   const handleApproved = async () => {
     // Re-fetch the latest parsed record to reflect approved state + counts
-    const res = await base44.entities.ParsedCourtData.filter({ notification_id: notificationId });
+    const res = await supabaseApi.entities.ParsedCourtData.filter({ notification_id: notificationId });
     if (res.length) setParsedData({ ...res[0] });
     if (onApproved) onApproved();
   };
 
   const handleDismiss = async () => {
     // Re-fetch after dismiss to sync state
-    const res = await base44.entities.ParsedCourtData.filter({ notification_id: notificationId });
+    const res = await supabaseApi.entities.ParsedCourtData.filter({ notification_id: notificationId });
     if (res.length) setParsedData({ ...res[0] });
     else setParsedData(null);
   };
