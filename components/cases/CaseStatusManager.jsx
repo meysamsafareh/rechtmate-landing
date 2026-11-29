@@ -148,7 +148,7 @@ export default function CaseStatusManager({ caseId, caseData, onStatusUpdated })
               <p className="text-xs text-[#6B7280] mt-1">{currentConfig?.explanation}</p>
               {caseData?.client_status_note && (
                 <div className="mt-2 pt-2 border-t border-[#E8E4DC]">
-                  <p className="text-xs text-[#9CA3AF] italic">"{caseData.client_status_note}"</p>
+                  <p className="text-xs text-[#9CA3AF] italic">&quot;{caseData.client_status_note}&quot;</p>
                 </div>
               )}
               {caseData?.client_status_updated_at && (
@@ -169,7 +169,7 @@ export default function CaseStatusManager({ caseId, caseData, onStatusUpdated })
                   <div key={i} className="flex items-center justify-between gap-3 bg-white rounded-lg px-3 py-2">
                     <div>
                       <p className="text-xs font-medium text-[#1A1A2E]">{STATUS_CONFIG[s.status]?.label}</p>
-                      <p className="text-xs text-[#9CA3AF]">Based on: "{s.event}"</p>
+                      <p className="text-xs text-[#9CA3AF]">Based on: &quot;{s.event}&quot;</p>
                     </div>
                     <Button size="sm" variant="outline" onClick={() => setSelectedStatus(s.status)}
                       className="text-xs h-7 shrink-0">Apply</Button>
@@ -265,7 +265,7 @@ export default function CaseStatusManager({ caseId, caseData, onStatusUpdated })
                           {h.created_date && format(new Date(h.created_date), "MMM d, yyyy")}
                         </span>
                       </div>
-                      {h.note && <p className="text-xs text-[#6B7280] mt-0.5 italic">"{h.note}"</p>}
+                      {h.note && <p className="text-xs text-[#6B7280] mt-0.5 italic">&quot;{h.note}&quot;</p>}
                     </div>
                   </div>
                 );
