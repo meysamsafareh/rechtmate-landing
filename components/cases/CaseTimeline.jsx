@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import {
   Plus, Edit2, Trash2, Check, X, Calendar, FileText,
@@ -31,7 +31,7 @@ export default function CaseTimeline({ caseId }) {
   const [form, setForm] = useState({ title: "", event_type: "procedural_step", event_date: format(new Date(), "yyyy-MM-dd"), description: "" });
 
   const load = async () => {
-    const data = await base44.entities.TimelineEvent.filter({ case_id: caseId }, "-event_date", 100);
+    const data = await supabaseApi.entities.TimelineEvent.filter({ case_id: caseId }, "-event_date", 100);
     setEvents(data.sort((a, b) => new Date(b.event_date) - new Date(a.event_date)));
     setLoading(false);
   };
@@ -42,7 +42,7 @@ export default function CaseTimeline({ caseId }) {
 
   const handleAdd = async () => {
     if (!form.title.trim()) return;
-    await base44.entities.TimelineEvent.create({ ...form, case_id: caseId });
+    await supabaseApi.entities.TimelineEvent.create({ ...form, case_id: caseId });
     setForm({ title: "", event_type: "procedural_step", event_date: format(new Date(), "yyyy-MM-dd"), description: "" });
     setShowAdd(false);
     load();
@@ -50,13 +50,13 @@ export default function CaseTimeline({ caseId }) {
 
   const handleUpdate = async (id) => {
     const ev = events.find(e => e.id === id);
-    await base44.entities.TimelineEvent.update(id, ev);
+    await supabaseApi.entities.TimelineEvent.update(id, ev);
     setEditingId(null);
     load();
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.TimelineEvent.delete(id);
+    await supabaseApi.entities.TimelineEvent.delete(id);
     load();
   };
 
