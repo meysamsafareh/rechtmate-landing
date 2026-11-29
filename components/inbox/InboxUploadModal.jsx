@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { supabaseApi } from "@/lib/supabaseApi";
 import { uploadCaseDocument } from "@/lib/uploadCaseDocument";
+import { extractCourtDocumentText } from "@/lib/extractCourtDocumentText";
 import { format } from "date-fns";
 import { X, Loader2, CheckCircle2, Upload, FileText, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ export default function InboxUploadModal({ onClose, onCreated }) {
   const [uploadedFile, setUploadedFile] = useState(null); // { name, file }
   const [uploadingFile, setUploadingFile] = useState(false);
   const [fileError, setFileError] = useState("");
+  const [fileNotice, setFileNotice] = useState("");
   const fileInputRef = useRef(null);
   const [form, setForm] = useState({
     subject: "",
@@ -45,17 +47,41 @@ export default function InboxUploadModal({ onClose, onCreated }) {
     const ext = "." + file.name.split(".").pop().toLowerCase();
     if (!ALLOWED_TYPES.includes(file.type) && !ALLOWED_EXT.includes(ext)) {
       setFileError("Only PDF, DOCX, or TXT files are supported.");
+      e.target.value = "";
       return;
     }
-    setFileError("");
-    setUploadingFile(true);
-    setUploadedFile({ name: file.name, file });
-    // The private upload is performed on submit, after a case has been selected.
-    if (!form.subject) {
-      const nameWithoutExt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
-      setForm(f => ({ ...f, subject: nameWithoutExt }));
+    if (file.size > 25 * 1024 * 1024) {
+      setFileError("The file exceeds the 25 MB upload limit.");
+      e.target.value = "";
+      return;
     }
-    setUploadingFile(false);
+
+    setFileError("");
+    setFileNotice("");
+    setUploadingFile(true);
+    try {
+      setUploadedFile({ name: file.name, file });
+      try {
+        const extractedText = await extractCourtDocumentText(file);
+        setForm((current) => ({
+          ...current,
+          raw_content: current.raw_content?.trim() ? current.raw_content : extractedText,
+        }));
+        setFileNotice("Text extracted locally. It will be sent to Supabase only when you save this court communication.");
+      } catch (extractionError) {
+        setFileNotice(extractionError?.message || "Text extraction was not available. Paste the document text below to enable automated analysis.");
+      }
+      if (!form.subject) {
+        const nameWithoutExt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
+        setForm((current) => ({ ...current, subject: nameWithoutExt }));
+      }
+    } catch (error) {
+      setUploadedFile(null);
+      setFileError(error?.message || "The selected document could not be read.");
+      e.target.value = "";
+    } finally {
+      setUploadingFile(false);
+    }
   };
 
   const filteredCases = caseSearch && !form.case_id
@@ -186,7 +212,7 @@ export default function InboxUploadModal({ onClose, onCreated }) {
                 className="w-full flex flex-col items-center justify-center gap-2 border-2 border-dashed border-[#D1C9BE] rounded-xl py-6 text-sm text-[#9CA3AF] hover:border-[#C8A96E] hover:text-[#1B3A5C] hover:bg-[#FDFAF6] transition-colors"
               >
                 {uploadingFile
-                  ? <><Loader2 className="w-5 h-5 animate-spin" /><span>Uploading…</span></>
+                  ? <><Loader2 className="w-5 h-5 animate-spin" /><span>Reading document…</span></>
                   : <><Upload className="w-5 h-5" /><span>Click to select a file</span><span className="text-xs">PDF, DOCX or TXT</span></>
                 }
               </button>
@@ -194,6 +220,11 @@ export default function InboxUploadModal({ onClose, onCreated }) {
             {fileError && (
               <p className="flex items-center gap-1 text-xs text-red-600 mt-1">
                 <AlertCircle className="w-3.5 h-3.5" />{fileError}
+              </p>
+            )}
+            {fileNotice && (
+              <p className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                {fileNotice}
               </p>
             )}
           </div>
