@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO, differenceInDays } from "date-fns";
 import { Clock, Check, ExternalLink, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ export default function Deadlines() {
   const [filter, setFilter] = useState("all");
 
   const load = async () => {
-    const data = await base44.entities.Deadline.list("deadline_date", 200);
+    const data = await supabaseApi.entities.Deadline.list("deadline_date", 200);
     setDeadlines(data);
     setLoading(false);
   };
@@ -21,7 +21,7 @@ export default function Deadlines() {
   useEffect(() => { load(); }, []);
 
   const toggleStatus = async (d) => {
-    await base44.entities.Deadline.update(d.id, { status: d.status === "completed" ? "pending" : "completed" });
+    await supabaseApi.entities.Deadline.update(d.id, { status: d.status === "completed" ? "pending" : "completed" });
     load();
   };
 
