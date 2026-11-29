@@ -32,7 +32,9 @@ export default function InitializeProcedure({ caseId, caseType, onInitialized })
         start_date: startDate,
       });
       onInitialized();
-    } catch {}
+    } catch (error) {
+      console.error("Case procedure initialization failed.", error);
+    }
     setLoading(false);
   };
 
