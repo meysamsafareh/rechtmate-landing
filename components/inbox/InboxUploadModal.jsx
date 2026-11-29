@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
+import { uploadCaseDocument } from "@/lib/uploadCaseDocument";
 import { format } from "date-fns";
 import { X, Loader2, CheckCircle2, Upload, FileText, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ export default function InboxUploadModal({ onClose, onCreated }) {
   const [caseSearch, setCaseSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
-  const [uploadedFile, setUploadedFile] = useState(null); // { name, url }
+  const [uploadedFile, setUploadedFile] = useState(null); // { name, file }
   const [uploadingFile, setUploadingFile] = useState(false);
   const [fileError, setFileError] = useState("");
   const fileInputRef = useRef(null);
@@ -32,7 +33,7 @@ export default function InboxUploadModal({ onClose, onCreated }) {
   });
 
   useEffect(() => {
-    base44.entities.Case.list("-updated_date", 100).then(setCases);
+    supabaseApi.entities.Case.list("-updated_date", 100).then(setCases);
   }, []);
 
   const ALLOWED_TYPES = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"];
@@ -48,9 +49,8 @@ export default function InboxUploadModal({ onClose, onCreated }) {
     }
     setFileError("");
     setUploadingFile(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    setUploadedFile({ name: file.name, url: file_url });
-    // Auto-fill subject if empty
+    setUploadedFile({ name: file.name, file });
+    // The private upload is performed on submit, after a case has been selected.
     if (!form.subject) {
       const nameWithoutExt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
       setForm(f => ({ ...f, subject: nameWithoutExt }));
@@ -80,10 +80,10 @@ export default function InboxUploadModal({ onClose, onCreated }) {
       ...(uploadedFile ? { document_links: uploadedFile.url, attachment_links: uploadedFile.name } : {}),
     };
 
-    const notif = await base44.entities.CourtNotification.create(payload);
+    const notif = await supabaseApi.entities.CourtNotification.create(payload);
 
     if (form.case_id) {
-      await base44.entities.TimelineEvent.create({
+      await supabaseApi.entities.TimelineEvent.create({
         case_id: form.case_id,
         case_title: form.case_title,
         title: `Court communication: ${form.subject}`,
@@ -96,7 +96,7 @@ export default function InboxUploadModal({ onClose, onCreated }) {
 
     // Trigger smart parsing if we have text content or a file URL
     if (form.raw_content || uploadedFile) {
-      try { await base44.functions.invoke("processCourtNotification", { notification_id: notif.id }); } catch {}
+      try { await supabaseApi.functions.invoke("processCourtNotification", { notification_id: notif.id }); } catch {}
     }
 
     setSaving(false);
@@ -115,9 +115,6 @@ export default function InboxUploadModal({ onClose, onCreated }) {
           <p className="text-xs text-[#9CA3AF] mt-1">File: {uploadedFile.name}</p>
         )}
         <span className="inline-block mt-2 text-xs bg-[#F0EDE8] text-[#6B7280] px-2 py-1 rounded-full">Source: Manual Upload</span>
-        <div className="mt-3 flex items-center justify-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5" /> Email notification sent
-        </div>
         <Button onClick={() => { onCreated(); onClose(); }} className="mt-5 bg-[#1B3A5C] hover:bg-[#2A5080] text-white w-full">
           Done
         </Button>
