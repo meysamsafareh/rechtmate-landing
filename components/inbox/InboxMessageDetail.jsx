@@ -76,7 +76,9 @@ export default function InboxMessageDetail({ message, onUpdated, onClose, onDele
     setProcessing(true);
     try {
       await supabaseApi.functions.invoke("processCourtNotification", { notification_id: message.id });
-    } catch {}
+    } catch (error) {
+      console.error("Court notification processing failed.", error);
+    }
     setProcessing(false);
     onUpdated();
   };
