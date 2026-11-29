@@ -73,7 +73,7 @@ export default function DemoRequestModal({ onClose }) {
         ) : (
           <form onSubmit={handleSubmit} className="px-6 py-6 space-y-5">
             <div>
-              <p className="text-sm text-gray-500">Fill in your details and we'll get back to you within one business day.</p>
+              <p className="text-sm text-gray-500">Fill in your details and we&apos;ll get back to you within one business day.</p>
             </div>
 
             {/* Personal */}
