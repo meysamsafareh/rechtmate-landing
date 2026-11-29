@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
+import { deleteCaseDocument, getDocumentDownloadUrl, uploadCaseDocument } from "@/lib/uploadCaseDocument";
 import { format } from "date-fns";
 import { Upload, FileText, Trash2, Download, Edit2, Check, X, Globe, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ export default function CaseDocuments({ caseId, caseTitle }) {
   const fileRef = useRef();
 
   const load = async () => {
-    const data = await base44.entities.Document.filter({ case_id: caseId }, "-created_date", 100);
+    const data = await supabaseApi.entities.Document.filter({ case_id: caseId }, "-created_date", 100);
     setDocuments(data);
     setLoading(false);
   };
@@ -32,30 +33,31 @@ export default function CaseDocuments({ caseId, caseTitle }) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    await base44.entities.Document.create({
-      name: file.name,
-      case_id: caseId,
-      case_title: caseTitle,
-      file_url,
-      file_type: file.type,
-      file_size: file.size,
-    });
-    setUploading(false);
-    load();
-    e.target.value = "";
+    try {
+      await uploadCaseDocument({ file, caseId });
+      await load();
+    } catch (error) {
+      window.alert(error?.message || "The document could not be uploaded.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   };
 
   const handleRename = async (doc) => {
     if (!editName.trim()) return;
-    await base44.entities.Document.update(doc.id, { name: editName });
+    await supabaseApi.entities.Document.update(doc.id, { name: editName });
     setEditingId(null);
     load();
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Document.delete(id);
-    load();
+    try {
+      await deleteCaseDocument(id);
+      await load();
+    } catch (error) {
+      window.alert(error?.message || "The document could not be deleted.");
+    }
   };
 
   const getFileIcon = (type) => {
@@ -129,7 +131,7 @@ export default function CaseDocuments({ caseId, caseTitle }) {
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                   <button
                     onClick={async () => {
-                      await base44.entities.Document.update(doc.id, { shared_with_client: !doc.shared_with_client });
+                      await supabaseApi.entities.Document.update(doc.id, { shared_with_client: !doc.shared_with_client });
                       load();
                     }}
                     title={doc.shared_with_client ? "Shared with client — click to make internal" : "Internal — click to share with client"}
@@ -141,10 +143,20 @@ export default function CaseDocuments({ caseId, caseTitle }) {
                     {doc.shared_with_client ? <Globe className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
                     {doc.shared_with_client ? "Shared" : "Internal"}
                   </button>
-                  <a href={doc.file_url} target="_blank" rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const url = await getDocumentDownloadUrl(doc.id);
+                        window.location.assign(url);
+                      } catch (error) {
+                        window.alert(error?.message || "The document could not be downloaded.");
+                      }
+                    }}
+                    title="Download document"
                     className="p-1.5 text-[#9CA3AF] hover:text-[#1B3A5C] rounded-md hover:bg-[#F7F6F2]">
                     <Download className="w-3.5 h-3.5" />
-                  </a>
+                  </button>
                   <button onClick={() => { setEditingId(doc.id); setEditName(doc.name); }}
                     className="p-1.5 text-[#9CA3AF] hover:text-[#1B3A5C] rounded-md hover:bg-[#F7F6F2]">
                     <Edit2 className="w-3.5 h-3.5" />
