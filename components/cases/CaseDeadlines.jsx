@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO, differenceInDays } from "date-fns";
 import { Plus, Edit2, Trash2, Check, X, Clock, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ export default function CaseDeadlines({ caseId, caseTitle }) {
   const [form, setForm] = useState({ title: "", deadline_date: "", description: "" });
 
   const load = async () => {
-    const data = await base44.entities.Deadline.filter({ case_id: caseId }, "deadline_date", 100);
+    const data = await supabaseApi.entities.Deadline.filter({ case_id: caseId }, "deadline_date", 100);
     setDeadlines(data);
     setLoading(false);
   };
@@ -26,8 +26,8 @@ export default function CaseDeadlines({ caseId, caseTitle }) {
 
   const handleAdd = async () => {
     if (!form.title.trim() || !form.deadline_date) return;
-    await base44.entities.Deadline.create({ ...form, case_id: caseId, case_title: caseTitle, status: "pending" });
-    await base44.entities.Notification.create({
+    await supabaseApi.entities.Deadline.create({ ...form, case_id: caseId, case_title: caseTitle, status: "pending" });
+    await supabaseApi.entities.Notification.create({
       message: `New deadline: "${form.title}"`,
       case_id: caseId, case_title: caseTitle, type: "deadline", is_read: false
     });
@@ -38,12 +38,12 @@ export default function CaseDeadlines({ caseId, caseTitle }) {
 
   const toggleStatus = async (d) => {
     const newStatus = d.status === "completed" ? "pending" : "completed";
-    await base44.entities.Deadline.update(d.id, { status: newStatus });
+    await supabaseApi.entities.Deadline.update(d.id, { status: newStatus });
     load();
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Deadline.delete(id);
+    await supabaseApi.entities.Deadline.delete(id);
     load();
   };
 
@@ -51,7 +51,7 @@ export default function CaseDeadlines({ caseId, caseTitle }) {
 
   const handleUpdate = async (id) => {
     const d = deadlines.find(x => x.id === id);
-    await base44.entities.Deadline.update(id, d);
+    await supabaseApi.entities.Deadline.update(id, d);
     setEditingId(null);
     load();
   };
