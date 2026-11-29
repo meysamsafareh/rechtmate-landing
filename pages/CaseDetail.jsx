@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import {
   ArrowLeft, Clock, FileText, BookOpen, CheckSquare, Activity,
@@ -53,7 +53,7 @@ export default function CaseDetail() {
 
   useEffect(() => {
     if (!caseId) { navigate(createPageUrl("Cases")); return; }
-    base44.entities.Case.filter({ id: caseId }).then(results => {
+    supabaseApi.entities.Case.filter({ id: caseId }).then(results => {
       if (results.length === 0) { navigate(createPageUrl("Cases")); return; }
       setCaseData(results[0]);
       setLoading(false);
@@ -137,7 +137,7 @@ export default function CaseDetail() {
         {activeTab === "tasks" && <CaseTasks caseId={caseId} caseTitle={caseData?.title} />}
         {activeTab === "court" && <CaseCourtNotifications caseId={caseId} caseTitle={caseData?.title} />}
         {activeTab === "clients" && <CaseClientPortal caseId={caseId} caseTitle={caseData?.title} />}
-        {activeTab === "client_status" && <CaseStatusManager caseId={caseId} caseData={caseData} onStatusUpdated={() => base44.entities.Case.filter({ id: caseId }).then(r => r[0] && setCaseData(r[0]))} />}
+        {activeTab === "client_status" && <CaseStatusManager caseId={caseId} caseData={caseData} onStatusUpdated={() => supabaseApi.entities.Case.filter({ id: caseId }).then(r => r[0] && setCaseData(r[0]))} />}
         {activeTab === "procedure" && <CaseProcedure caseId={caseId} caseType={caseData?.case_type} caseTitle={caseData?.title} />}
       </div>
     </div>
