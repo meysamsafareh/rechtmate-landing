@@ -77,7 +77,7 @@
     "zod": "^3.24.2",
     "@supabase/supabase-js": "^2.119.2",
     "mammoth": "^1.9.0",
-    "pdfjs-dist": "^4.10.38"
+    "pdfjs-dist": "^5.0.375"
   },
   "devDependencies": {
     "@eslint/js": "^9.19.0",
