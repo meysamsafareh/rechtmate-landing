@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { Plus, RefreshCw, Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import InboxFilters from "@/components/inbox/InboxFilters";
@@ -19,7 +19,7 @@ export default function CourtInbox() {
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.CourtNotification.list("-received_date", 200);
+    const data = await supabaseApi.entities.CourtNotification.list("-received_date", 200);
     setMessages(data);
     setLoading(false);
   };
@@ -73,7 +73,7 @@ export default function CourtInbox() {
 
   const bulkMarkRead = async () => {
     await Promise.all([...selectedIds].map(id =>
-      base44.entities.CourtNotification.update(id, { is_read: true })
+      supabaseApi.entities.CourtNotification.update(id, { is_read: true })
     ));
     setSelectedIds(new Set());
     load();
@@ -82,7 +82,7 @@ export default function CourtInbox() {
   const bulkDelete = async () => {
     if (!confirm(`Delete ${selectedIds.size} message(s)?`)) return;
     await Promise.all([...selectedIds].map(id =>
-      base44.entities.CourtNotification.delete(id)
+      supabaseApi.entities.CourtNotification.delete(id)
     ));
     setSelectedIds(new Set());
     if (selected && selectedIds.has(selected.id)) setSelected(null);
