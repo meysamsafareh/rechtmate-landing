@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import {
   Users, Plus, MessageSquare, Activity, Shield,
@@ -41,8 +41,8 @@ export default function CaseClientPortal({ caseId, caseTitle }) {
   const load = async () => {
     setLoading(true);
     const [c, l] = await Promise.all([
-      base44.entities.ClientPortalAccess.filter({ case_id: caseId }, "-created_date", 50),
-      base44.entities.ClientActivityLog.filter({ case_id: caseId }, "-created_date", 100),
+      supabaseApi.entities.ClientPortalAccess.filter({ case_id: caseId }, "-created_date", 50),
+      supabaseApi.entities.ClientActivityLog.filter({ case_id: caseId }, "-created_date", 100),
     ]);
     setClients(c);
     setLogs(l);
@@ -51,11 +51,11 @@ export default function CaseClientPortal({ caseId, caseTitle }) {
   };
 
   const loadMessages = async (clientId) => {
-    const msgs = await base44.entities.PortalMessage.filter({ portal_access_id: clientId }, "created_date", 100);
+    const msgs = await supabaseApi.entities.PortalMessage.filter({ portal_access_id: clientId }, "created_date", 100);
     setMessages(msgs);
     // Mark unread as read
     for (const m of msgs.filter(m => m.sender_type === "client" && !m.is_read_by_lawyer)) {
-      await base44.entities.PortalMessage.update(m.id, { is_read_by_lawyer: true });
+      await supabaseApi.entities.PortalMessage.update(m.id, { is_read_by_lawyer: true });
     }
   };
 
@@ -67,14 +67,14 @@ export default function CaseClientPortal({ caseId, caseTitle }) {
 
   const togglePerm = async (client, key) => {
     setUpdatingPerm(`${client.id}-${key}`);
-    await base44.entities.ClientPortalAccess.update(client.id, { [key]: !client[key] });
+    await supabaseApi.entities.ClientPortalAccess.update(client.id, { [key]: !client[key] });
     await load();
     setUpdatingPerm(null);
   };
 
   const revokeAccess = async (clientId) => {
     if (!confirm("Revoke this client's access? They will no longer be able to log in.")) return;
-    await base44.entities.ClientPortalAccess.update(clientId, { is_active: false });
+    await supabaseApi.entities.ClientPortalAccess.update(clientId, { is_active: false });
     load();
   };
 
@@ -82,7 +82,7 @@ export default function CaseClientPortal({ caseId, caseTitle }) {
     if (!replyText.trim() || !selectedClientId || sending) return;
     setSending(true);
     const client = clients.find(c => c.id === selectedClientId);
-    await base44.entities.PortalMessage.create({
+    await supabaseApi.entities.PortalMessage.create({
       case_id: caseId,
       case_title: caseTitle,
       portal_access_id: selectedClientId,
