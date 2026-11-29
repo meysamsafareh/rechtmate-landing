@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format } from "date-fns";
 import { Plus, Edit2, Trash2, Check, X, BookOpen, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ export default function CaseNotes({ caseId, caseTitle }) {
   const [form, setForm] = useState({ title: "", content: "" });
 
   const load = async () => {
-    const data = await base44.entities.Note.filter({ case_id: caseId }, "-updated_date", 100);
+    const data = await supabaseApi.entities.Note.filter({ case_id: caseId }, "-updated_date", 100);
     setNotes(data);
     setLoading(false);
   };
@@ -25,20 +25,20 @@ export default function CaseNotes({ caseId, caseTitle }) {
 
   const handleAdd = async () => {
     if (!form.title.trim()) return;
-    await base44.entities.Note.create({ ...form, case_id: caseId, case_title: caseTitle });
+    await supabaseApi.entities.Note.create({ ...form, case_id: caseId, case_title: caseTitle });
     setForm({ title: "", content: "" });
     setShowAdd(false);
     load();
   };
 
   const handleUpdate = async (note) => {
-    await base44.entities.Note.update(note.id, note);
+    await supabaseApi.entities.Note.update(note.id, note);
     setEditingId(null);
     load();
   };
 
   const handleDelete = async (id) => {
-    await base44.entities.Note.delete(id);
+    await supabaseApi.entities.Note.delete(id);
     load();
   };
 
