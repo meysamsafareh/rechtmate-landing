@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+import { supabaseApi } from "@/lib/supabaseApi";
 import { format, parseISO } from "date-fns";
 import { Inbox, Plus, Building2, Calendar, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export default function CaseCourtNotifications({ caseId, caseTitle }) {
 
   const load = async () => {
     setLoading(true);
-    const data = await base44.entities.CourtNotification.filter({ case_id: caseId }, "-received_date", 50);
+    const data = await supabaseApi.entities.CourtNotification.filter({ case_id: caseId }, "-received_date", 50);
     setNotifications(data);
     setLoading(false);
   };
@@ -32,9 +32,9 @@ export default function CaseCourtNotifications({ caseId, caseTitle }) {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    const parsed = await base44.entities.ParsedCourtData.filter({ notification_id: deleteTarget.id });
-    for (const p of parsed) await base44.entities.ParsedCourtData.delete(p.id);
-    await base44.entities.CourtNotification.delete(deleteTarget.id);
+    const parsed = await supabaseApi.entities.ParsedCourtData.filter({ notification_id: deleteTarget.id });
+    for (const p of parsed) await supabaseApi.entities.ParsedCourtData.delete(p.id);
+    await supabaseApi.entities.CourtNotification.delete(deleteTarget.id);
     setDeleteTarget(null);
     load();
   };
